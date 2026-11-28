@@ -1,0 +1,18 @@
+{
+  "source": "3-编码手册",
+  "fields": [
+    { "title": "title", "description": "English canonical title from corpus", "field_type": "Text", "allowed_values_notes": "Use supplied title; keep year if present", "example": "KCR Train Advertisement (1991)" },
+    { "title": "Chinese_Title", "description": "Chinese translation or conventional Chinese name", "field_type": "Text", "allowed_values_notes": "Translation may be descriptive if no fixed name", "example": "九廣鐵路廣告（1991）" },
+    { "title": "Location", "description": "Named site or scene", "field_type": "Text", "allowed_values_notes": "Use specific site if given; otherwise “Unspecified”", "example": "Yau Ma Tei MTR Station" },
+    { "title": "District", "description": "Hong Kong district", "field_type": "Text", "allowed_values_notes": "Use 18-district name or “Multiple / Unspecified”", "example": "Yau Tsim Mong" },
+    { "title": "period", "description": "Time frame stated or implied", "field_type": "Text", "allowed_values_notes": "Preserve corpus period; use “1960s–2020s” for generic entries", "example": "1981" },
+    { "title": "type", "description": "Three-axis classification", "field_type": "Controlled composite", "allowed_values_notes": "Space Type: Public Housing, MTR, School, Tunnel, Hospital, Old District, Village, Other. Threat Entity: Female Ghost, Child, Elderly, Foreigner, Unknown, Other. Social Anxiety: Housing, Identity, Gender, Class, History, Epidemic, Other", "example": "Space=MTR; Threat=Child; Anxiety=Other" },
+    { "title": "summary", "description": "One-sentence content summary", "field_type": "Text", "allowed_values_notes": "Neutral description; do not assert rumor as fact", "example": "Passengers reported a girl jumping onto tracks; no body was found." },
+    { "title": "key_Elements", "description": "Main motifs or narrative elements", "field_type": "Text", "allowed_values_notes": "Semicolon-separated keywords", "example": "MTR; girl; tracks; missing body" },
+    { "title": "Sources", "description": "Source names from corpus", "field_type": "Text", "allowed_values_notes": "List named sources only; generic overview links noted", "example": "Wikipedia; ELLE HK; SCMP" },
+    { "title": "Uncertainty", "description": "Confidence in legend/report", "field_type": "Controlled", "allowed_values_notes": "High, Medium, Low", "example": "High" },
+    { "title": "Real_Basis", "description": "Verifiable anchor versus unverified claim", "field_type": "Text", "allowed_values_notes": "State what exists and what remains unverified", "example": "1991 KCR ad existed; alleged deaths unverified" },
+    { "title": "Notes", "description": "Coding caveats or duplicates", "field_type": "Text", "allowed_values_notes": "Note duplicates, generic placeholders, or real-crime overlap", "example": "Duplicate of #8" },
+    { "title": "Status", "description": "Entry status in corpus", "field_type": "Controlled", "allowed_values_notes": "Documented rumor, Oral folklore, Reported legend, Campus folklore, Media legend, Real crime plus legend, Placeholder", "example": "Placeholder" }
+  ]
+}

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>香港都市傳說地圖：恐懼、空間與社會焦慮</title>
+  <meta name="description" content="香港都市傳說互動地圖（數位人文專案）：恐懼、空間與社會焦慮。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <a class="brand-home" href="index.html">
+        <h1 data-i18n="brand.title">香港都市傳說地圖</h1>
+        <p data-i18n="brand.subtitle">恐懼、空間與社會焦慮</p>
+      </a>
+    </div>
+    <div class="header-right">
+      <nav class="site-nav" aria-label="primary">
+        <a class="nav-link active" href="index.html" data-i18n="nav.map">互動地圖</a>
+        <a class="nav-link" href="about.html" data-i18n="nav.about">關於本計畫</a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="language">
+        <button type="button" class="lang-btn" data-lang="tc">繁</button>
+        <button type="button" class="lang-btn" data-lang="sc">简</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-label="toggle sidebar">☰</button>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <section class="sb-sec">
+          <h2 class="sb-title" data-i18n="sidebar.era">時間段</h2>
+          <div id="era-buttons" class="era-buttons"></div>
+          <div id="ongoing-wrap" class="ongoing-wrap"></div>
+          <p id="era-hint" class="hint"></p>
+        </section>
+
+        <section class="sb-sec">
+          <h2 class="sb-title" data-i18n="filter.space">空間類型</h2>
+          <div id="filter-space" class="chip-filters"></div>
+          <h2 class="sb-title" data-i18n="filter.threat">威脅形象</h2>
+          <div id="filter-threat" class="chip-filters"></div>
+          <h2 class="sb-title" data-i18n="filter.anxiety">社會焦慮</h2>
+          <div id="filter-anxiety" class="chip-filters"></div>
+          <div class="filter-foot">
+            <span id="filter-summary" class="muted"></span>
+            <button type="button" id="filter-clear" class="link-btn" data-i18n="filter.clear">清除全部</button>
+          </div>
+        </section>
+
+        <section class="sb-sec">
+          <h2 class="sb-title"><span data-i18n="result.title">篩選結果</span> <span class="chip-count" id="result-count">0</span></h2>
+          <ul id="result-list" class="result-list"></ul>
+        </section>
+
+        <section class="sb-sec">
+          <h2 class="sb-title"><span data-i18n="unlocated.title">未能定位</span> <span class="chip-count" id="unlocated-count">0</span></h2>
+          <p class="hint" data-i18n="unlocated.hint"></p>
+          <ul id="unlocated-list" class="result-list"></ul>
+        </section>
+      </div>
+    </aside>
+
+    <section class="map-wrap">
+      <div id="map" role="application" aria-label="Hong Kong urban legends map"></div>
+      <div id="loading-state" class="loading-state">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="loading-text" data-i18n="loading.short">正在載入…</p>
+      </div>
+      <div id="error-state" class="error-state" style="display:none" role="alert"></div>
+    </section>
+
+    <aside id="panel" class="panel" role="dialog" aria-modal="false" aria-label="entry details"></aside>
+  </main>
+
+  <footer class="site-footer">
+    <span data-i18n="footer.copy">香港都市傳說地圖：恐懼、空間與社會焦慮</span>
+    <span class="dot">·</span>
+    <span data-i18n="footer.cutoff">資料截止 2025</span>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
