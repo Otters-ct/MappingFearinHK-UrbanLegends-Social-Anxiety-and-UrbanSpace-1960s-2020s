@@ -156,6 +156,7 @@
     _lang: "tc",
     _overlayOn: true,
     _overlayOpacity: DEFAULT_OPACITY,
+    _layerOpen: false,     // 圖層面板展開狀態（預設收起）
     _legendEl: null,
     _layerEl: null,
 
@@ -263,16 +264,35 @@
       const el = this._layerEl;
       if (!el) return;
       const lang = this._lang;
+      const open = this._layerOpen;   // 保留目前展開狀態（切換語言時不強制關閉）
       el.innerHTML =
-        '<div class="lc-title">' + escapeHTML(t(lang, "layer.title")) + "</div>" +
-        '<label class="lc-row"><input type="checkbox" id="lc-oldsheet"' + (this._overlayOn ? " checked" : "") + ">" +
-          "<span>" + escapeHTML(t(lang, "layer.oldsheet")) + "</span></label>" +
-        '<div class="lc-opacity"><span>' + escapeHTML(t(lang, "layer.opacity")) + "</span>" +
-          '<input type="range" id="lc-opacity" min="0" max="1" step="0.05" value="' + this._overlayOpacity + '"></div>' +
-        '<p class="lc-hint">' + escapeHTML(t(lang, "layer.hint")) + "</p>" +
-        '<p class="lc-credit">' + escapeHTML(t(lang, "layer.credit")) + "</p>" +
-        '<p class="lc-disclaimer">' + escapeHTML(t(lang, "layer.disclaimer")) + "</p>";
+        '<button type="button" class="lc-toggle" aria-expanded="' + (open ? "true" : "false") + '" ' +
+          'aria-label="' + escapeHTML(t(lang, "layer.toggle")) + '" title="' + escapeHTML(t(lang, "layer.toggle")) + '">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+            '<path d="M12 2.8 2 8l10 5.2L22 8 12 2.8z"/>' +
+            '<path d="M2 12.4 12 17.6 22 12.4"/>' +
+            '<path d="M2 16.4 12 21.6 22 16.4"/>' +
+          "</svg>" +
+        "</button>" +
+        '<div class="lc-body">' +
+          '<div class="lc-title">' + escapeHTML(t(lang, "layer.title")) + "</div>" +
+          '<label class="lc-row"><input type="checkbox" id="lc-oldsheet"' + (this._overlayOn ? " checked" : "") + ">" +
+            "<span>" + escapeHTML(t(lang, "layer.oldsheet")) + "</span></label>" +
+          '<div class="lc-opacity"><span>' + escapeHTML(t(lang, "layer.opacity")) + "</span>" +
+            '<input type="range" id="lc-opacity" min="0" max="1" step="0.05" value="' + this._overlayOpacity + '"></div>' +
+          '<p class="lc-hint">' + escapeHTML(t(lang, "layer.hint")) + "</p>" +
+          '<p class="lc-credit">' + escapeHTML(t(lang, "layer.credit")) + "</p>" +
+          '<p class="lc-disclaimer">' + escapeHTML(t(lang, "layer.disclaimer")) + "</p>" +
+        "</div>";
+      el.classList.toggle("open", open);
+
       const self = this;
+      const btn = el.querySelector(".lc-toggle");
+      btn.addEventListener("click", function () {
+        self._layerOpen = !self._layerOpen;
+        el.classList.toggle("open", self._layerOpen);
+        btn.setAttribute("aria-expanded", self._layerOpen ? "true" : "false");
+      });
       el.querySelector("#lc-oldsheet").addEventListener("change", function (e) { self.setOverlay(e.target.checked); });
       el.querySelector("#lc-opacity").addEventListener("input", function (e) { self.setOverlayOpacity(parseFloat(e.target.value)); });
     },

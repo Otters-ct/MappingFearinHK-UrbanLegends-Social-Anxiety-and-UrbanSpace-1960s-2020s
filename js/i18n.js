@@ -40,6 +40,7 @@ window.I18N = {
     "unlocated.hint": "此條目沒有具體區份，只可查看資料卡。",
 
     /* ── 地圖圖層控制 ── */
+    "layer.toggle": "圖層控制",
     "layer.title": "地圖圖層",
     "layer.base": "底圖",
     "layer.osm": "OpenStreetMap",
@@ -207,6 +208,7 @@ window.I18N = {
     "unlocated.title": "未能定位",
     "unlocated.hint": "此条目没有具体区份，只可查看资料卡。",
 
+    "layer.toggle": "图层控制",
     "layer.title": "地图图层",
     "layer.base": "底图",
     "layer.osm": "OpenStreetMap",
@@ -369,6 +371,7 @@ window.I18N = {
     "unlocated.title": "Not locatable",
     "unlocated.hint": "No specific district; only the data card is available.",
 
+    "layer.toggle": "Map layers",
     "layer.title": "Map layers",
     "layer.base": "Base map",
     "layer.osm": "OpenStreetMap",
