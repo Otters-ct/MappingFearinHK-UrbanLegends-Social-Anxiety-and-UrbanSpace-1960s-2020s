@@ -6,7 +6,18 @@
 - 简体：香港都市传说地图：恐惧、空间与社会焦虑
 - English: Mapping Fear in Hong Kong: Urban Legends and Social Anxiety
 
-技術：HTML + CSS + Vanilla JavaScript；地圖用 [Leaflet](https://leafletjs.com/)（CDN）；底圖用免 key 的 CartoDB Positron / OpenStreetMap。
+技術：HTML + CSS + Vanilla JavaScript；地圖用 [Leaflet](https://leafletjs.com/)（CDN）；底圖用免 key 的 OpenStreetMap，並疊加香港地政總署 CSDI 舊測量圖 WMS 服務。
+
+---
+
+## 線上版本（Live Site）
+
+- **網站（GitHub Pages）**：<https://otters-ct.github.io/MappingFearinHK-UrbanLegends-Social-Anxiety-and-UrbanSpace-1960s-2020s/>
+- **原始碼倉庫**：<https://github.com/Otters-ct/MappingFearinHK-UrbanLegends-Social-Anxiety-and-UrbanSpace-1960s-2020s>
+
+> 首次部署請到 GitHub 倉庫 → Settings → Pages → Source 選 `Deploy from a branch`，Branch 選 `main`、資料夾選 `/ (root)`，儲存後等 1–2 分鐘即會在上述網址上線。
+>
+> 本機自行啟動伺服器的步驟見下一節（線上版則不需要）。
 
 ---
 

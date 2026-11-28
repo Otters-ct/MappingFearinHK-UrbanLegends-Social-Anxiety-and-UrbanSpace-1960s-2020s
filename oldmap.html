@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>舊測量圖檔案室｜香港都市傳說地圖</title>
+  <meta name="description" content="香港地政總署 CSDI 舊測量圖（自 2000 年起，1:1000）圖幅索引靜態卡片瀏覽。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <a class="brand-home" href="index.html">
+        <h1 data-i18n="brand.title">香港都市傳說地圖</h1>
+        <p data-i18n="brand.subtitle">恐懼、空間與社會焦慮</p>
+      </a>
+    </div>
+    <div class="header-right">
+      <nav class="site-nav" aria-label="primary">
+        <a class="nav-link" href="index.html" data-i18n="nav.map">互動地圖</a>
+        <a class="nav-link active" href="oldmap.html" data-i18n="nav.oldmap">舊測量圖檔案室</a>
+        <a class="nav-link" href="about.html" data-i18n="nav.about">關於本計畫</a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="language">
+        <button type="button" class="lang-btn" data-lang="tc">繁</button>
+        <button type="button" class="lang-btn" data-lang="sc">简</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="archive-main">
+    <div class="archive-wrap">
+      <h1 data-i18n="oldmap.title">舊測量圖檔案室</h1>
+      <p class="archive-sub" data-i18n="oldmap.subtitle"></p>
+      <p class="archive-intro" data-i18n="oldmap.intro"></p>
+
+      <div class="archive-toolbar">
+        <label class="visually-hidden" for="am-search" data-i18n="oldmap.search">搜尋</label>
+        <input type="search" id="am-search" data-i18n-attr="placeholder:oldmap.searchPh" placeholder="輸入圖幅編號或地區…">
+        <label class="visually-hidden" for="am-district" data-i18n="oldmap.district">覆蓋地區</label>
+        <select id="am-district"></select>
+        <span class="archive-count" id="am-count"></span>
+      </div>
+
+      <div id="am-grid" class="sheet-grid"></div>
+      <p id="am-empty" class="archive-empty" style="display:none"></p>
+
+      <div class="archive-pager">
+        <button type="button" id="am-prev" data-i18n="oldmap.prev">上一頁</button>
+        <span id="am-pageinfo"></span>
+        <button type="button" id="am-next" data-i18n="oldmap.next">下一頁</button>
+      </div>
+
+      <p class="archive-note" data-i18n="oldmap.note"></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span data-i18n="footer.copy">香港都市傳說地圖：恐懼、空間與社會焦慮</span>
+    <span class="dot">·</span>
+    <span data-i18n="footer.cutoff">資料截止 2025</span>
+  </footer>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script>
+  /* 舊測量圖檔案室：只做靜態卡片瀏覽，不載入任何即時地圖（WMS/WFS）。
+     圖幅清單為離線快照 data/oldsheets.json；縮圖連結為 CSDI WMS GetMap（按圖幅範圍產生）。 */
+  (function () {
+    const $ = function (s) { return document.querySelector(s); };
+    const PAGE_SIZE = 48;
+
+    let lang = "tc";
+    try { lang = localStorage.getItem("hk_legend_lang") || "tc"; } catch (e) {}
+    if (window.LANGS.indexOf(lang) < 0) lang = "tc";
+
+    function t(k, v) { return window.I18nUtil.t(lang, k, v); }
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+
+    const S = { all: [], view: [], page: 1, q: "", district: "" };
+
+    function applyStatic() {
+      document.documentElement.lang = t("html.lang");
+      document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+      document.querySelectorAll("[data-i18n-attr]").forEach(function (el) {
+        const parts = el.getAttribute("data-i18n-attr").split(":");
+        el.setAttribute(parts[0], t(parts[1]));
+      });
+      document.title = t("oldmap.title") + "｜" + t("brand.title");
+      document.querySelectorAll(".lang-btn").forEach(function (b) {
+        const on = b.dataset.lang === lang;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    /* 依搜尋字串與地區篩選 */
+    function computeView() {
+      const q = S.q.trim().toLowerCase();
+      S.view = S.all.filter(function (s) {
+        if (S.district && s.district !== S.district) return false;
+        if (!q) return true;
+        return (String(s.sheetno).toLowerCase().indexOf(q) >= 0) ||
+               (String(s.district || "").toLowerCase().indexOf(q) >= 0);
+      });
+      if (S.page > totalPages()) S.page = totalPages() || 1;
+    }
+    function totalPages() { return Math.max(1, Math.ceil(S.view.length / PAGE_SIZE)); }
+
+    function districtOptions() {
+      const sel = $("#am-district");
+      const list = Array.from(new Set(S.all.map(s => s.district).filter(Boolean))).sort();
+      sel.innerHTML = '<option value="">' + esc(t("oldmap.all")) + "</option>" +
+        list.map(d => '<option value="' + esc(d) + '">' + esc(d) + "</option>").join("");
+      sel.value = S.district;
+    }
+
+    function cardHTML(s) {
+      const year = s.year ? esc(s.year) : esc(t("oldmap.unknown"));
+      const latest = s.lastDate ? esc(s.lastDate) : esc(t("oldmap.unknown"));
+      return '<article class="sheet-card">' +
+        '<div class="thumb">' +
+          (s.thumb ? '<img loading="lazy" alt="' + esc(s.sheetno) + '" src="' + esc(s.thumb) + '">' : "") +
+          '<span class="no-img"' + (s.thumb ? ' style="display:none"' : "") + ">" + esc(t("oldmap.sheetno")) + "</span>" +
+        '</div>' +
+        '<div class="meta">' +
+          '<div class="sn">' + esc(s.sheetno) + "</div>" +
+          '<div class="ln"><span>' + esc(t("oldmap.year")) + "</span><span>" + year + "</span></div>" +
+          '<div class="ln"><span>' + esc(t("oldmap.versions")) + "</span><span>" + (s.editionCount || 0) + "</span></div>" +
+          '<div class="ln"><span>' + esc(t("oldmap.latest")) + "</span><span>" + latest + "</span></div>" +
+        "</div></article>";
+    }
+
+    function render() {
+      computeView();
+      const start = (S.page - 1) * PAGE_SIZE;
+      const slice = S.view.slice(start, start + PAGE_SIZE);
+      const grid = $("#am-grid");
+      grid.innerHTML = slice.map(cardHTML).join("");
+
+      /* 縮圖載入失敗（服務限流／離線）時，改顯示佔位文字，不讓破圖出現 */
+      grid.querySelectorAll(".thumb img").forEach(function (img) {
+        img.addEventListener("error", function () {
+          img.style.display = "none";
+          const ph = img.parentNode.querySelector(".no-img");
+          if (ph) ph.style.display = "";
+        });
+      });
+
+      $("#am-empty").style.display = S.view.length ? "none" : "";
+      $("#am-empty").textContent = S.view.length ? "" : t("oldmap.empty");
+      $("#am-count").textContent = t("oldmap.count", { n: S.view.length });
+      $("#am-pageinfo").textContent = t("oldmap.page", { p: S.page, t: totalPages() });
+      $("#am-prev").disabled = S.page <= 1;
+      $("#am-next").disabled = S.page >= totalPages();
+    }
+
+    function setLang(l) {
+      if (window.LANGS.indexOf(l) < 0) l = "tc";
+      lang = l;
+      try { localStorage.setItem("hk_legend_lang", l); } catch (e) {}
+      applyStatic();
+      districtOptions();
+      render();
+    }
+
+    document.querySelectorAll(".lang-btn").forEach(function (b) {
+      b.addEventListener("click", function () { setLang(b.dataset.lang); });
+    });
+    $("#am-search").addEventListener("input", function (e) { S.q = e.target.value; S.page = 1; render(); });
+    $("#am-district").addEventListener("change", function (e) { S.district = e.target.value; S.page = 1; render(); });
+    $("#am-prev").addEventListener("click", function () { if (S.page > 1) { S.page--; render(); window.scrollTo(0, 0); } });
+    $("#am-next").addEventListener("click", function () { if (S.page < totalPages()) { S.page++; render(); window.scrollTo(0, 0); } });
+
+    applyStatic();
+    $("#am-grid").innerHTML = '<p class="archive-empty">' + esc(t("oldmap.loading")) + "</p>";
+
+    fetch("data/oldsheets.json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) {
+        S.all = (d.sheets || []).slice().sort(function (a, b) {
+          return String(a.sheetno).localeCompare(String(b.sheetno));
+        });
+        districtOptions();
+        render();
+      })
+      .catch(function () {
+        $("#am-grid").innerHTML = "";
+        $("#am-empty").style.display = "";
+        $("#am-empty").textContent = t("oldmap.error");
+      });
+  })();
+  </script>
+</body>
+</html>

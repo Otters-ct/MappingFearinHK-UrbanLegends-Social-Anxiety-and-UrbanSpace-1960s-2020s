@@ -124,22 +124,6 @@ body.sidebar-collapsed .sidebar-toggle { left: 10px; }
 .era-count { font-size: 11.5px; opacity: .85; background: rgba(31,58,85,.08); border-radius: 999px; padding: 0 8px; }
 .era-btn.active .era-count { background: rgba(255,255,255,.22); }
 
-/* ---------- Switch ---------- */
-.ongoing-wrap { margin-top: 10px; }
-.switch { display: flex; align-items: center; gap: 9px; cursor: pointer; font-size: 12.5px; color: var(--ink-soft); }
-.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
-.switch-track {
-  width: 38px; height: 21px; border-radius: 999px; background: var(--line-strong);
-  position: relative; transition: background .18s ease; flex: 0 0 auto;
-}
-.switch-thumb {
-  position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%;
-  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .18s ease;
-}
-.switch input:checked + .switch-track { background: var(--accent); }
-.switch input:checked + .switch-track .switch-thumb { left: 19px; }
-.switch input:focus-visible + .switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
-
 /* ---------- Filters ---------- */
 .chip-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .chip-filter {
@@ -201,8 +185,6 @@ body.sidebar-collapsed .sidebar-toggle { left: 10px; }
 .map-legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
 .map-legend li { display: flex; align-items: center; gap: 6px; }
 .lg-dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.18); flex: 0 0 auto; }
-.lg-ongoing { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line-strong); display: flex; align-items: center; gap: 6px; }
-.lg-dot-ongoing { background: #B3B3B3; border-style: dashed; border-color: #8A8A8A; box-shadow: none; }
 .leaflet-tooltip { font-family: "Noto Sans TC", sans-serif; }
 .leaflet-tooltip .tt-dist { display: block; color: #777; font-size: 11px; }
 
@@ -239,12 +221,6 @@ body.sidebar-collapsed .sidebar-toggle { left: 10px; }
 .p-sec:last-child { border-bottom: 0; }
 .p-sec h3 { font-size: 13.5px; color: var(--ink); margin-bottom: 6px; display: flex; align-items: center; gap: 7px; }
 .p-sec p { margin: 0 0 4px; font-size: 13.5px; color: #2A2A2A; }
-.tiny-tag {
-  font-family: "Noto Sans TC", sans-serif; font-size: 10px; font-weight: 400;
-  background: var(--panel-alt); border: 1px solid var(--line-strong); color: var(--muted);
-  border-radius: 3px; padding: 0 5px;
-}
-.tiny-tag-auto { background: #FBF3E2; border-color: #E4CB94; color: #96701F; }
 .unlocated-note { font-size: 12px; color: var(--medium); }
 
 .img-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -361,3 +337,99 @@ body.sidebar-collapsed .sidebar-toggle { left: 10px; }
   .site-footer { font-size: 10.5px; padding: 0 10px; text-align: center; }
   .bar-row { grid-template-columns: 92px 1fr 34px; }
 }
+
+/* ══════════════════════ 互動地圖：年代按鈕、自訂標記、彈窗、圖層控制 ══════════════════════ */
+
+/* 「全部」年代按鈕：與其他年代鈕略作區隔 */
+.era-btn.era-all { margin-bottom: 4px; font-weight: 600; }
+
+/* 自訂標記（幽靈剪影 SVG）：移除 Leaflet 預設 divIcon 的白底與邊框 */
+.era-marker { background: transparent; border: 0; }
+.era-marker-inner {
+  display: block; width: 26px; height: 34px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35));
+  transition: transform .12s ease; transform-origin: 50% 100%;
+}
+.era-marker-inner:hover { transform: scale(1.18); }
+.era-marker:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* 標記彈窗內容 */
+.legend-pop { font-family: "Noto Sans TC", sans-serif; color: #2A2A2A; }
+.legend-pop .pop-img { width: 100%; height: 118px; object-fit: cover; border-radius: 5px; margin-bottom: 8px; display: block; }
+.legend-pop .pop-name { font-size: 14.5px; margin: 0 0 4px; color: var(--ink); }
+.legend-pop .pop-era { font-size: 11.5px; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.legend-pop .pop-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15); flex: 0 0 auto; }
+.legend-pop .pop-loc { font-size: 11.5px; color: var(--muted); margin: 0 0 6px; }
+.legend-pop .pop-story { font-size: 12.5px; line-height: 1.55; margin: 0; max-height: 168px; overflow: auto; }
+
+/* WFS 圖幅查詢彈窗 */
+.sheet-pop .sheet-head { font-weight: 600; font-size: 12.5px; color: var(--ink); margin-bottom: 6px; }
+.sheet-pop .sheet-item { padding: 7px 0; border-top: 1px dashed var(--line); font-size: 12px; font-family: "Noto Sans TC", sans-serif; }
+.sheet-pop .sheet-item:first-of-type { border-top: 0; }
+.sheet-pop .sheet-no { font-weight: 600; font-size: 13px; color: var(--ink); }
+.sheet-pop .sheet-line { color: var(--ink-soft); }
+.sheet-pop .sheet-line span { color: var(--muted); }
+.sheet-pop .sheet-dl { display: inline-block; margin-top: 4px; font-size: 11.5px; color: var(--accent); }
+.sheet-loading, .sheet-none, .sheet-fail { font-size: 12px; color: var(--ink-soft); font-family: "Noto Sans TC", sans-serif; }
+.sheet-fail { color: var(--high); }
+
+/* 地圖圖層控制（右上） */
+.layer-ctl {
+  background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 10px 12px; width: 216px; max-width: 70vw;
+  font-family: "Noto Sans TC", sans-serif; color: var(--ink);
+}
+.lc-title { font-weight: 600; font-size: 12px; margin-bottom: 8px; color: var(--ink-soft); }
+.lc-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; cursor: pointer; margin-bottom: 8px; }
+.lc-row input { accent-color: var(--accent); }
+.lc-opacity { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-soft); margin-bottom: 8px; }
+.lc-opacity input[type="range"] { flex: 1 1 auto; accent-color: var(--accent); }
+.lc-hint { font-size: 11px; color: var(--muted); margin: 0 0 6px; }
+.lc-credit { font-size: 10px; color: var(--muted); margin: 0; }
+.lc-disclaimer { font-size: 10px; color: var(--medium); margin: 5px 0 0; border-top: 1px dashed var(--line); padding-top: 5px; }
+
+/* 詳情面板：單欄圖片較大 */
+.img-grid.single { grid-template-columns: 1fr; }
+.img-grid.single .img-box { aspect-ratio: 16 / 10; }
+
+@media (max-width: 720px) {
+  .layer-ctl { width: 158px; padding: 8px 9px; }
+  .lc-hint, .lc-credit { display: none; }
+  .lc-disclaimer { font-size: 9.5px; }
+}
+
+/* ══════════════════════ 頁面 2：舊測量圖檔案室 ══════════════════════ */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.archive-main { flex: 1 1 auto; overflow-y: auto; padding: 26px 20px 60px; }
+.archive-wrap { max-width: 1180px; margin: 0 auto; }
+.archive-wrap h1 { font-size: 24px; margin-bottom: 4px; }
+.archive-sub { color: var(--ink-soft); font-size: 13px; margin: 0 0 8px; }
+.archive-intro { font-size: 12.5px; color: var(--muted); margin: 0 0 18px; max-width: 900px; line-height: 1.65; }
+.archive-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.archive-toolbar input[type="search"], .archive-toolbar select {
+  font-family: inherit; font-size: 13px; padding: 7px 10px;
+  border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; color: var(--ink);
+}
+.archive-toolbar input[type="search"] { flex: 1 1 220px; min-width: 180px; }
+.archive-count { font-size: 12px; color: var(--muted); margin-left: auto; }
+.sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.sheet-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
+.sheet-card .thumb { position: relative; aspect-ratio: 4 / 3; background: repeating-linear-gradient(45deg, #EFEBE2, #EFEBE2 8px, #E6E1D6 8px, #E6E1D6 16px); }
+.sheet-card .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sheet-card .thumb .no-img { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); }
+.sheet-card .meta { padding: 8px 10px 10px; }
+.sheet-card .sn { font-weight: 600; font-size: 13.5px; color: var(--ink); }
+.sheet-card .ln { font-size: 11.5px; color: var(--ink-soft); display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.sheet-card .ln span:first-child { color: var(--muted); }
+.archive-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 22px 0 0; font-size: 13px; color: var(--ink-soft); }
+.archive-pager button {
+  font-family: inherit; font-size: 13px; padding: 6px 14px; border: 1px solid var(--line-strong);
+  border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer;
+}
+.archive-pager button:hover:not(:disabled) { border-color: var(--accent); }
+.archive-pager button:disabled { opacity: .45; cursor: default; }
+.archive-note { font-size: 11.5px; color: var(--muted); margin-top: 18px; line-height: 1.6; }
+.archive-empty { color: var(--muted); font-size: 13px; padding: 20px 0; }

@@ -1,50 +1,31 @@
-/* data.js — 讀取 JSON、資料清洗、三語 fallback、座標與年代工具 */
+/* data.js — 讀取 JSON、欄位正規化、三語 fallback、年代與標籤工具
+ * 點位資料的唯一來源是 data/data.json（不把點位寫死在 JS）。
+ * 三頁（index.html / oldmap.html / about.html）共用本檔的 I18nUtil。 */
 
-/* ---------- 常數 ---------- */
+/* ══════════════════════ 常數 ══════════════════════ */
 window.LANGS = ["tc", "sc", "en"];
-window.ERAS = ["pre1970s", "1970s-80s", "1990s", "2000s", "post2010s"];
 
+/* 年代代碼：與 data/data.json 每筆的 era 陣列一致（點按鈕只看該年代） */
+window.ERAS = ["before1970", "1970s_80s", "1990s", "2000s", "after2010"];
+
+/* 年代固定色盤（復古香港／幽靈風格）；標記與地圖圖例共用同一組顏色 */
+window.ERA_COLORS = {
+  "before1970": "#6B4A3A",   /* 深褐 */
+  "1970s_80s":  "#B9791C",   /* 琥珀 */
+  "1990s":      "#2E6FB7",   /* 靛藍 */
+  "2000s":      "#3F7A55",   /* 墨綠 */
+  "after2010":  "#8E2C3F"    /* 暗紅 */
+};
+
+/* 若一筆傳說橫跨多個年代，標記以「最早年代」的顏色顯示（圖例僅解釋五個年代色） */
+window.ERA_NEUTRAL_COLOR = "#9AA0A6";
+
+/* 編碼維度容許值（用於側欄多重篩選） */
 window.SPACE_TYPES = ["Public Housing", "MTR", "School", "Tunnel", "Hospital", "Old District", "Village", "Other"];
 window.THREAT_TYPES = ["Female Ghost", "Child", "Elderly", "Foreigner", "Unknown", "Other"];
 window.ANXIETY_TYPES = ["Housing", "Identity", "Gender", "Class", "History", "Epidemic", "Other"];
 
-/* 空間類型固定色盤（色盲友善：同時以文字區分） */
-window.SPACE_COLORS = {
-  "Public Housing": "#2E6FB7",
-  "MTR": "#C0392B",
-  "School": "#E08A1E",
-  "Tunnel": "#4A4A4A",
-  "Hospital": "#7D3C98",
-  "Old District": "#8B5A2B",
-  "Village": "#2E8B57",
-  "Other": "#9AA0A6"
-};
-
-/* 香港 18 區質心（區級精度回退用；僅供參考，座標已於轉換階段算好） */
-window.DISTRICT_CENTROIDS = {
-  "Central & Western": [22.2820, 114.1470],
-  "Wan Chai": [22.2770, 114.1730],
-  "Eastern": [22.2840, 114.2250],
-  "Southern": [22.2450, 114.1600],
-  "Yau Tsim Mong": [22.3120, 114.1690],
-  "Sham Shui Po": [22.3300, 114.1620],
-  "Kowloon City": [22.3280, 114.1910],
-  "Wong Tai Sin": [22.3420, 114.1960],
-  "Kwun Tong": [22.3170, 114.2210],
-  "Kwai Tsing": [22.3560, 114.1300],
-  "Tsuen Wan": [22.3710, 114.1150],
-  "Tuen Mun": [22.3910, 113.9770],
-  "Yuen Long": [22.4450, 114.0330],
-  "North": [22.4970, 114.1370],
-  "Tai Po": [22.4510, 114.1680],
-  "Sha Tin": [22.3830, 114.1900],
-  "Sai Kung": [22.3820, 114.2710],
-  "Islands": [22.2610, 113.9500]
-};
-
-window.UNLOCATED_DISTRICTS = ["Unspecified", "Multiple / Unspecified"];
-
-/* ---------- i18n 取字 ---------- */
+/* ══════════════════════ i18n 取字 ══════════════════════ */
 window.I18nUtil = {
   t(lang, key, vars) {
     const dict = window.I18N[lang] || window.I18N.tc;
@@ -58,15 +39,7 @@ window.I18nUtil = {
   }
 };
 
-/* ---------- 擷取工具 ---------- */
-function pick(obj, keys) {
-  for (const k of keys) {
-    const v = obj[k];
-    if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim();
-  }
-  return "";
-}
-
+/* ══════════════════════ 基本工具 ══════════════════════ */
 function clean(s) {
   if (s === undefined || s === null) return "";
   const v = String(s);
@@ -74,46 +47,42 @@ function clean(s) {
   return v;
 }
 
-/* ---------- 三語 fallback ---------- */
-function titleFor(l, lang) {
-  let chain;
-  if (lang === "sc") chain = ["Title_SC", "Title_TC", "Chinese_Title", "title"];
-  else if (lang === "en") chain = ["Title_EN", "title", "Chinese_Title"];
-  else chain = ["Title_TC", "Chinese_Title", "title"];
-  return clean(pick(l, chain)) || clean(l.title) || "(untitled)";
+/* ══════════════════════ 三語 fallback ══════════════════════
+ * data.json 的欄位命名：name_zh（繁）/ name_sc（簡）/ name_en（英）。
+ * 找不到所選語言時，依序退回其他語言，永不回空字串以外的錯誤。 */
+function pickLang(obj, base, lang) {
+  const order = lang === "sc" ? ["sc", "zh", "en"]
+              : lang === "en" ? ["en", "zh", "sc"]
+              : ["zh", "en", "sc"];
+  for (const suf of order) {
+    const v = clean(obj[base + "_" + suf]);
+    if (v) return v;
+  }
+  return "";
 }
 
-function summaryFor(l, lang) {
-  let chain, isOriginal = false;
-  if (lang === "sc") chain = ["Summary_SC", "Summary_TC"];
-  else if (lang === "en") chain = ["Summary_EN"];
-  else chain = ["Summary_TC"];
-  let text = clean(pick(l, chain));
-  if (!text) { text = clean(l.summary); isOriginal = true; }
-  return { text: text, isOriginal: isOriginal };
-}
+function nameFor(l, lang) { return pickLang(l, "name", lang) || "(untitled)"; }
+function locationFor(l, lang) { return pickLang(l, "location", lang); }
+function storyFor(l, lang) { return pickLang(l, "story", lang); }
 
-function societyFor(l, lang) {
-  let chain;
-  if (lang === "sc") chain = ["Society_SC", "Society_TC"];
-  else if (lang === "en") chain = ["Society_EN", "Society_TC"];
-  else chain = ["Society_TC"];
-  const text = clean(pick(l, chain));
-  if (text) return { text: text, auto: false };
-  const key = "society." + (ANXIETY_TYPES.indexOf(l.anxiety) >= 0 ? l.anxiety : "Other");
-  return { text: window.I18nUtil.t(lang, key), auto: true };
-}
-
-function spaceLabel(lang, code) { return window.I18nUtil.t(lang, "space." + code); }
-function threatLabel(lang, code) { return window.I18nUtil.t(lang, "threat." + code); }
-function anxietyLabel(lang, code) { return window.I18nUtil.t(lang, "anxiety." + code); }
+/* 語言標籤工具 */
 function uncertaintyLabel(lang, code) { return window.I18nUtil.t(lang, "uncertainty." + code); }
+function eraLabel(lang, code) { return window.I18nUtil.t(lang, "era." + code); }
 
+/* 一筆傳說的年代陣列（相容舊式逗號字串） */
 function erasOf(l) {
+  if (Array.isArray(l.era)) return l.era.slice();
   return clean(l.era) ? String(l.era).split(",").map(s => s.trim()).filter(Boolean) : [];
 }
 
-/* ---------- 讀取 ---------- */
+/* 標記顏色：取「最早年代」的顏色；無年代時用中性灰 */
+function eraColor(l) {
+  const es = erasOf(l).slice().sort(function (a, b) { return window.ERAS.indexOf(a) - window.ERAS.indexOf(b); });
+  if (!es.length) return window.ERA_NEUTRAL_COLOR;
+  return window.ERA_COLORS[es[0]] || window.ERA_NEUTRAL_COLOR;
+}
+
+/* ══════════════════════ 讀取 ══════════════════════ */
 function fetchJSON(path) {
   return fetch(path, { cache: "no-store" }).then(function (r) {
     if (!r.ok) throw new Error(path + " -> HTTP " + r.status);
@@ -126,56 +95,57 @@ window.DataStore = {
   legends: [],
   summary: null,
   codebook: null,
-  imagesIndex: {},   // lowercase(base name no ext) -> actual filename
+  imagesIndex: {},   // 小寫檔名（不含副檔名）-> 實際檔名
 
   load() {
     const base = "data/";
     return Promise.all([
-      fetchJSON(base + "legends.json"),
+      fetchJSON(base + "data.json"),
       fetchJSON(base + "summary.json").catch(function () { return null; }),
       fetchJSON(base + "codebook.json").catch(function () { return null; }),
       fetchJSON(base + "images.json").catch(function () { return { files: [] }; })
     ]).then(function (res) {
-      const L = res[0];
-      this.meta = L.meta || {};
-      this.legends = (L.legends || []).map(function (x) { return x; });
+      const D = res[0] || {};
+      this.meta = D.meta || {};
+      /* 為每筆加上穩定的 index（地圖與清單以此互相對應） */
+      this.legends = (D.legends || []).map(function (x, i) { x.index = i; return x; });
       this.summary = res[1];
       this.codebook = res[2];
       const files = (res[3] && res[3].files) || [];
       const idx = {};
       files.forEach(function (f) {
         const name = String(f).split("/").pop();
-        const base_ = name.replace(/\.[^.]+$/, "").toLowerCase();
-        idx[base_] = name;
+        const bare = name.replace(/\.[^.]+$/, "").toLowerCase();
+        idx[bare] = name;
       });
       this.imagesIndex = idx;
       return this;
     }.bind(this));
   },
 
-  locatable() { return this.legends.filter(l => l.locatable !== false && l.lat !== null && l.lon !== null); },
-  unlocated() { return this.legends.filter(l => l.locatable === false || l.lat === null || l.lon === null); },
+  /* 可在區級精度定位者 */
+  locatable() { return this.legends.filter(l => l.locatable !== false && typeof l.lat === "number" && typeof l.lng === "number"); },
+  /* 未能定位者（只顯示資料卡） */
+  unlocated() { return this.legends.filter(l => l.locatable === false || typeof l.lat !== "number" || typeof l.lng !== "number"); },
 
-  countByEra(era) {
-    return this.legends.filter(l => erasOf(l).indexOf(era) >= 0).length;
-  },
-  countOngoing() { return this.legends.filter(l => Number(l.era_ongoing) === 1).length; }
+  countByEra(era) { return this.legends.filter(l => erasOf(l).indexOf(era) >= 0).length; }
 };
 
-/* ---------- 圖片 ---------- */
+/* ══════════════════════ 圖片 ══════════════════════
+ * data.json 的 image 欄位可為：空字串、外部連結（http/https）、或 images/ 內的檔名。 */
 window.ImageUtil = {
   EXT: [".jpg", ".jpeg", ".png", ".webp"],
   candidates(field) {
-    const out = [];
     const name = clean(field);
-    if (!name) return out;
-    out.push("images/" + name);
+    if (!name) return [];
+    /* 已是完整連結時直接使用 */
+    if (/^(https?:)?\/\//i.test(name) || /^data:/i.test(name)) return [name];
+
+    const out = ["images/" + name];
     const bare = name.replace(/\.[^.]+$/, "");
-    // 檔名大小寫不敏感匹配（若轉換腳本產出 images.json 索引）
     const hit = window.DataStore.imagesIndex[bare.toLowerCase()] ||
                 window.DataStore.imagesIndex[name.toLowerCase()];
     if (hit) out.push("images/" + hit);
-    // 容許副檔名互換
     this.EXT.forEach(function (e) {
       if (!/\.(jpg|jpeg|png|webp)$/i.test(name)) out.push("images/" + bare + e);
       else if (!name.toLowerCase().endsWith(e)) out.push("images/" + bare + e);
